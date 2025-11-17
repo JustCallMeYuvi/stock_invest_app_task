@@ -1,16 +1,22 @@
-# stock_invest_app
+📱 Stock Invest App
 
-A new Flutter project.
+A Flutter application that helps users track stock prices, ESG scores, CO₂ emissions, and sustainability ratings.
+Includes dark mode, multi-stock CO₂ trend charts, and eco-friendly stock suggestions.
 
-## Getting Started
+🚀 Features
 
-This project is a starting point for a Flutter application.
+🔍 Stock search using Yahoo Finance API
 
-A few resources to get you started if this is your first Flutter project:
+📈 Live stock prices
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+🌱 ESG + CO₂ impact analysis
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+♻ High-emission detection + eco-friendly alternatives
+
+📊 Multi-stock CO₂ trend charts
+
+🌓 Dark / Light mode switch
+
+💼 Portfolio management
+
+🎯 Weighted score indicator
