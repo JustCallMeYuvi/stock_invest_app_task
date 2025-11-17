@@ -19,4 +19,4 @@ Includes dark mode, multi-stock CO₂ trend charts, and eco-friendly stock sugge
 
 💼 Portfolio management
 
-🎯 Weighted green score indicator
+🎯 Weighted score indicator
