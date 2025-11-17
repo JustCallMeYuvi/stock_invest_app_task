@@ -29,62 +29,109 @@ class _AddStockScreenState extends State<AddStockScreen> {
   List<Map<String, dynamic>> searchResults = [];
   String? selectedAlternative; // alternative high-emission investments.
   bool isLoading = false;
+  bool stockError = false;
+  bool sharesError = false;
+  String? stockErrorMessage;
 
   // -------------------------------------
   // STOCK SEARCH (Yahoo Finance)
   // -------------------------------------
+  // void searchStocks(String query) async {
+  //   if (query.isEmpty) {
+  //     setState(() => searchResults = []);
+  //     return;
+  //   }
+
+  //   var results = await YahooSearchService().searchSymbols(query);
+
+  //   setState(() => searchResults = results);
+
+  //   // ❌ If no results → show alert dialog
+  //   if (results.isEmpty) {
+  //     showDialog(
+  //       context: context,
+  //       builder: (_) => AlertDialog(
+  //         title: const Text("Invalid Stock"),
+  //         content: const Text("Please enter a valid stock."),
+  //         actions: [
+  //           TextButton(
+  //             onPressed: () => Navigator.pop(context),
+  //             child: const Text("OK"),
+  //           ),
+  //         ],
+  //       ),
+  //     );
+  //   }
+  // }
+
   void searchStocks(String query) async {
-    if (query.isEmpty) {
-      setState(() => searchResults = []);
-      return;
-    }
-
-    var results = await YahooSearchService().searchSymbols(query);
-
-    setState(() => searchResults = results);
-
-    // ❌ If no results → show alert dialog
-    if (results.isEmpty) {
-      showDialog(
-        context: context,
-        builder: (_) => AlertDialog(
-          title: const Text("Invalid Stock"),
-          content: const Text("Please enter a valid stock."),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text("OK"),
-            ),
-          ],
-        ),
-      );
-    }
+  if (query.isEmpty) {
+    setState(() {
+      searchResults = [];
+      stockError = true;
+      stockErrorMessage = "Please enter a stock name";  // 🔥 EMPTY FIELD
+    });
+    return;
   }
+
+  var results = await YahooSearchService().searchSymbols(query);
+
+  setState(() {
+    searchResults = results;
+
+    if (results.isEmpty) {
+      stockError = true;
+      stockErrorMessage = "Invalid stock name";  // 🔥 INVALID SYMBOL
+    } else {
+      stockError = false;
+      stockErrorMessage = null;                    // 🔥 CLEAR ERROR
+    }
+  });
+}
+
+
 
   void addStockFunction() async {
     String symbol = stockController.text.trim();
     String sharesText = sharesController.text.trim();
 
     // 1️⃣ Validations
+    // if (symbol.isEmpty) {
+    //   ScaffoldMessenger.of(context).showSnackBar(
+    //     const SnackBar(content: Text("Please enter a stock")),
+    //   );
+    //   return;
+    // }
+
     if (symbol.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Please enter a stock")),
-      );
+      setState(() => stockError = true);
       return;
     }
+
+    // if (sharesText.isEmpty) {
+    //   ScaffoldMessenger.of(context).showSnackBar(
+    //     const SnackBar(content: Text("Please enter number of shares")),
+    //   );
+    //   return;
+    // }
 
     if (sharesText.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Please enter number of shares")),
-      );
+      setState(() => sharesError = true);
       return;
     }
 
+    // int shares = int.tryParse(sharesText) ?? 0;
+    // if (shares <= 0) {
+    //   ScaffoldMessenger.of(context).showSnackBar(
+    //     const SnackBar(content: Text("Shares must be greater than 0")),
+    //   );
+    //   return;
+    // }
+
+    // Validation for ZERO or NEGATIVE shares
     int shares = int.tryParse(sharesText) ?? 0;
     if (shares <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Shares must be greater than 0")),
-      );
+      setState(() => sharesError = true);
       return;
     }
 
@@ -208,25 +255,122 @@ class _AddStockScreenState extends State<AddStockScreen> {
                       }
                     });
                   },
+                  // fieldViewBuilder: (context, controller, focusNode, onSubmit) {
+                  //   autoCompleteController =
+                  //       controller; // 👈 STORE UI controller
+                  //   return TextField(
+                  //     controller: controller,
+                  //     focusNode: focusNode,
+                  //     decoration: InputDecoration(
+                  //       hintText: "Search Stocks (AAPL, TSLA...)",
+                  //       prefixIcon: const Icon(Icons.search),
+                  //       border: OutlineInputBorder(
+                  //         borderRadius: BorderRadius.circular(12),
+                  //       ),
+                  //     ),
+                  //     // 👇 THIS IS THE MAIN FIX YOU ASKED
+                  //     onChanged: (value) {
+                  //       searchStocks(value); // <– your function works here
+                  //     },
+                  //   );
+                  // },
+
                   fieldViewBuilder: (context, controller, focusNode, onSubmit) {
-                    autoCompleteController =
-                        controller; // 👈 STORE UI controller
-                    return TextField(
-                      controller: controller,
-                      focusNode: focusNode,
-                      decoration: InputDecoration(
-                        hintText: "Search Stocks (AAPL, TSLA...)",
-                        prefixIcon: const Icon(Icons.search),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      // 👇 THIS IS THE MAIN FIX YOU ASKED
-                      onChanged: (value) {
-                        searchStocks(value); // <– your function works here
+                    autoCompleteController = controller;
+
+                    return StatefulBuilder(
+                      builder: (context, setInner) {
+                        // return TextField(
+                        //   controller: controller,
+                        //   focusNode: focusNode,
+                        //   decoration: InputDecoration(
+                        //     hintText: "Search Stocks (AAPL, TSLA...)",
+                        //     prefixIcon: const Icon(Icons.search),
+
+                        //     // 🔥 ERROR MESSAGE
+                        //     errorText:
+                        //         stockError ? "Please enter a stock name" : null,
+
+                        //     // 🔥 Borders
+                        //     enabledBorder: OutlineInputBorder(
+                        //       borderRadius: BorderRadius.circular(12),
+                        //       borderSide: BorderSide(
+                        //         color: stockError ? Colors.red : Colors.grey,
+                        //         width: 1.5,
+                        //       ),
+                        //     ),
+                        //     focusedBorder: OutlineInputBorder(
+                        //       borderRadius: BorderRadius.circular(12),
+                        //       borderSide: BorderSide(
+                        //         color: stockError ? Colors.red : Colors.green,
+                        //         width: 2,
+                        //       ),
+                        //     ),
+                        //     errorBorder: OutlineInputBorder(
+                        //       borderRadius: BorderRadius.circular(12),
+                        //       borderSide:
+                        //           const BorderSide(color: Colors.red, width: 2),
+                        //     ),
+                        //     focusedErrorBorder: OutlineInputBorder(
+                        //       borderRadius: BorderRadius.circular(12),
+                        //       borderSide:
+                        //           const BorderSide(color: Colors.red, width: 2),
+                        //     ),
+                        //   ),
+                        //   onChanged: (value) {
+                        //     setState(() {
+                        //       stockError = value.isEmpty;
+                        //     });
+
+                        //     setInner(() {}); // 🔥 VERY IMPORTANT
+                        //     searchStocks(value);
+                        //   },
+                        // );
+
+                        return TextField(
+  controller: controller,
+  focusNode: focusNode,
+  decoration: InputDecoration(
+    hintText: "Search Stocks (AAPL, TSLA...)",
+    prefixIcon: const Icon(Icons.search),
+
+    errorText: stockError ? stockErrorMessage : null,
+
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(
+        color: stockError ? Colors.red : Colors.grey,
+        width: 1.5,
+      ),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(
+        color: stockError ? Colors.red : Colors.green,
+        width: 2,
+      ),
+    ),
+    errorBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: const BorderSide(color: Colors.red, width: 2),
+    ),
+    focusedErrorBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: const BorderSide(color: Colors.red, width: 2),
+    ),
+  ),
+
+  onChanged: (value) {
+    stockError = false;        // remove error when typing
+    stockErrorMessage = null;
+    searchStocks(value);
+  },
+);
+
                       },
                     );
                   },
+
                   optionsViewBuilder: (context, onSelected, options) {
                     List<String> highEmission = [
                       "XOM",
@@ -403,10 +547,25 @@ class _AddStockScreenState extends State<AddStockScreen> {
                   decoration: InputDecoration(
                     hintText: "Enter Shares (ex: 10)",
                     prefixIcon: const Icon(Icons.numbers),
-                    border: OutlineInputBorder(
+                    errorText: sharesError ? "Enter number of shares" : null,
+                    enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                        color: sharesError ? Colors.red : Colors.grey,
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                        color: sharesError ? Colors.red : Colors.green,
+                      ),
                     ),
                   ),
+                  onChanged: (value) {
+                    setState(() {
+                      sharesError = value.isEmpty;
+                    });
+                  },
                 ),
                 const Spacer(),
                 SizedBox(
