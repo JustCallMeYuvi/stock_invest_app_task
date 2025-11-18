@@ -28,35 +28,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-// Track historical CO₂ emissions trends for companies.
-  // List<TrendPoint> get portfolioTrend {
-  //   Map<int, List<double>> yearlyValues = {};
-
-  //   for (var stock in widget.portfolio) {
-  //     List<dynamic> trend = stock["trend"] ?? [];
-
-  //     for (var entry in trend) {
-  //       int year = (entry["year"] as num).toInt();
-  //       double co2 = (entry["co2"] as num).toDouble();
-
-  //       yearlyValues.putIfAbsent(year, () => []);
-  //       yearlyValues[year]!.add(co2);
-  //     }
-  //   }
-
-  //   List<TrendPoint> finalList = [];
-
-  //   yearlyValues.forEach((year, values) {
-  //     double avg = values.reduce((a, b) => a + b) / values.length;
-  //     finalList.add(TrendPoint(year, avg)); // <-- ✔ FIXED (int year)
-  //   });
-
-  //   finalList.sort((a, b) => a.year.compareTo(b.year));
-
-  //   return finalList;
-  // }
-
-  // All stocks trend
   //Track historical CO₂ emissions trends for companies.
 
   List<StockTrend> get allStockTrends {

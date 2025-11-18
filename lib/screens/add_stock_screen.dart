@@ -32,6 +32,7 @@ class _AddStockScreenState extends State<AddStockScreen> {
   bool stockError = false;
   bool sharesError = false;
   String? stockErrorMessage;
+  String? sharesErrorMessage;
 
   // -------------------------------------
   // STOCK SEARCH (Yahoo Finance)
@@ -65,31 +66,29 @@ class _AddStockScreenState extends State<AddStockScreen> {
   // }
 
   void searchStocks(String query) async {
-  if (query.isEmpty) {
-    setState(() {
-      searchResults = [];
-      stockError = true;
-      stockErrorMessage = "Please enter a stock name";  // 🔥 EMPTY FIELD
-    });
-    return;
-  }
-
-  var results = await YahooSearchService().searchSymbols(query);
-
-  setState(() {
-    searchResults = results;
-
-    if (results.isEmpty) {
-      stockError = true;
-      stockErrorMessage = "Invalid stock name";  // 🔥 INVALID SYMBOL
-    } else {
-      stockError = false;
-      stockErrorMessage = null;                    // 🔥 CLEAR ERROR
+    if (query.isEmpty) {
+      setState(() {
+        searchResults = [];
+        stockError = true;
+        stockErrorMessage = "Please enter a stock name"; // 🔥 EMPTY FIELD
+      });
+      return;
     }
-  });
-}
 
+    var results = await YahooSearchService().searchSymbols(query);
 
+    setState(() {
+      searchResults = results;
+
+      if (results.isEmpty) {
+        stockError = true;
+        stockErrorMessage = "Invalid stock name"; // 🔥 INVALID SYMBOL
+      } else {
+        stockError = false;
+        stockErrorMessage = null; // 🔥 CLEAR ERROR
+      }
+    });
+  }
 
   void addStockFunction() async {
     String symbol = stockController.text.trim();
@@ -102,9 +101,12 @@ class _AddStockScreenState extends State<AddStockScreen> {
     //   );
     //   return;
     // }
-
+    // --------------------- STOCK VALIDATION ---------------------
     if (symbol.isEmpty) {
-      setState(() => stockError = true);
+      setState(() {
+        stockError = true;
+        stockErrorMessage = "Please enter a stock name"; // FIX 🔥
+      });
       return;
     }
 
@@ -115,27 +117,35 @@ class _AddStockScreenState extends State<AddStockScreen> {
     //   return;
     // }
 
+    // --------------------- SHARES EMPTY CHECK ---------------------
     if (sharesText.isEmpty) {
-      setState(() => sharesError = true);
+      setState(() {
+        sharesError = true;
+        sharesErrorMessage = "Please enter number of shares";
+      });
       return;
     }
 
-    // int shares = int.tryParse(sharesText) ?? 0;
-    // if (shares <= 0) {
-    //   ScaffoldMessenger.of(context).showSnackBar(
-    //     const SnackBar(content: Text("Shares must be greater than 0")),
-    //   );
-    //   return;
-    // }
+    // ---------------------  SHARES MUST BE ONLY NUMBERS ---------------------
+    if (!RegExp(r'^-?\d+$').hasMatch(sharesText)) {
+      setState(() {
+        sharesError = true;
+        sharesErrorMessage = "Please enter share numbers only";
+      });
+      return;
+    }
 
-    // Validation for ZERO or NEGATIVE shares
+    // ---------------------  ZERO / NEGATIVE CHECK ---------------------
     int shares = int.tryParse(sharesText) ?? 0;
     if (shares <= 0) {
-      setState(() => sharesError = true);
+      setState(() {
+        sharesError = true;
+        sharesErrorMessage = "Shares must be greater than 0";
+      });
       return;
     }
 
-    // 2️⃣ Check if valid stock symbol
+    //  Check if valid stock symbol
     bool isValid = true;
     try {
       await StockApiService().fetchStockPrice(symbol);
@@ -143,23 +153,32 @@ class _AddStockScreenState extends State<AddStockScreen> {
       isValid = false;
     }
 
+    // if (!isValid) {
+    //   ScaffoldMessenger.of(context).showSnackBar(
+    //     const SnackBar(content: Text("PLease enter valid stock !")),
+    //   );
+    //   return;
+    // }
+
     if (!isValid) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("PLease enter valid stock !")),
-      );
+      setState(() {
+        stockError = true;
+        stockErrorMessage = "Invalid stock name"; // 🔥 Correct error
+      });
       return;
     }
-    // 2️⃣ Start loading and disable edits
+
+    //  Start loading and disable edits
     setState(() => isLoading = true);
 
     try {
-      // 3️⃣ Fetch Stock Price
+      //  Fetch Stock Price
       double price = await StockApiService().fetchStockPrice(symbol);
 
-      // 4️⃣ Fetch ESG + CO2
+      // Fetch ESG + CO2
       var esg = await EsgApiService().fetchEsg(symbol);
 
-      // 5️⃣ Add to portfolio
+      // Add to portfolio
       widget.onAddStock(
         symbol,
         shares,
@@ -255,122 +274,52 @@ class _AddStockScreenState extends State<AddStockScreen> {
                       }
                     });
                   },
-                  // fieldViewBuilder: (context, controller, focusNode, onSubmit) {
-                  //   autoCompleteController =
-                  //       controller; // 👈 STORE UI controller
-                  //   return TextField(
-                  //     controller: controller,
-                  //     focusNode: focusNode,
-                  //     decoration: InputDecoration(
-                  //       hintText: "Search Stocks (AAPL, TSLA...)",
-                  //       prefixIcon: const Icon(Icons.search),
-                  //       border: OutlineInputBorder(
-                  //         borderRadius: BorderRadius.circular(12),
-                  //       ),
-                  //     ),
-                  //     // 👇 THIS IS THE MAIN FIX YOU ASKED
-                  //     onChanged: (value) {
-                  //       searchStocks(value); // <– your function works here
-                  //     },
-                  //   );
-                  // },
-
                   fieldViewBuilder: (context, controller, focusNode, onSubmit) {
                     autoCompleteController = controller;
 
                     return StatefulBuilder(
                       builder: (context, setInner) {
-                        // return TextField(
-                        //   controller: controller,
-                        //   focusNode: focusNode,
-                        //   decoration: InputDecoration(
-                        //     hintText: "Search Stocks (AAPL, TSLA...)",
-                        //     prefixIcon: const Icon(Icons.search),
-
-                        //     // 🔥 ERROR MESSAGE
-                        //     errorText:
-                        //         stockError ? "Please enter a stock name" : null,
-
-                        //     // 🔥 Borders
-                        //     enabledBorder: OutlineInputBorder(
-                        //       borderRadius: BorderRadius.circular(12),
-                        //       borderSide: BorderSide(
-                        //         color: stockError ? Colors.red : Colors.grey,
-                        //         width: 1.5,
-                        //       ),
-                        //     ),
-                        //     focusedBorder: OutlineInputBorder(
-                        //       borderRadius: BorderRadius.circular(12),
-                        //       borderSide: BorderSide(
-                        //         color: stockError ? Colors.red : Colors.green,
-                        //         width: 2,
-                        //       ),
-                        //     ),
-                        //     errorBorder: OutlineInputBorder(
-                        //       borderRadius: BorderRadius.circular(12),
-                        //       borderSide:
-                        //           const BorderSide(color: Colors.red, width: 2),
-                        //     ),
-                        //     focusedErrorBorder: OutlineInputBorder(
-                        //       borderRadius: BorderRadius.circular(12),
-                        //       borderSide:
-                        //           const BorderSide(color: Colors.red, width: 2),
-                        //     ),
-                        //   ),
-                        //   onChanged: (value) {
-                        //     setState(() {
-                        //       stockError = value.isEmpty;
-                        //     });
-
-                        //     setInner(() {}); // 🔥 VERY IMPORTANT
-                        //     searchStocks(value);
-                        //   },
-                        // );
-
                         return TextField(
-  controller: controller,
-  focusNode: focusNode,
-  decoration: InputDecoration(
-    hintText: "Search Stocks (AAPL, TSLA...)",
-    prefixIcon: const Icon(Icons.search),
-
-    errorText: stockError ? stockErrorMessage : null,
-
-    enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: BorderSide(
-        color: stockError ? Colors.red : Colors.grey,
-        width: 1.5,
-      ),
-    ),
-    focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: BorderSide(
-        color: stockError ? Colors.red : Colors.green,
-        width: 2,
-      ),
-    ),
-    errorBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: Colors.red, width: 2),
-    ),
-    focusedErrorBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: Colors.red, width: 2),
-    ),
-  ),
-
-  onChanged: (value) {
-    stockError = false;        // remove error when typing
-    stockErrorMessage = null;
-    searchStocks(value);
-  },
-);
-
+                          controller: controller,
+                          focusNode: focusNode,
+                          decoration: InputDecoration(
+                            hintText: "Search Stocks (AAPL, TSLA...)",
+                            prefixIcon: const Icon(Icons.search),
+                            errorText: stockError ? stockErrorMessage : null,
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide(
+                                color: stockError ? Colors.red : Colors.grey,
+                                width: 1.5,
+                              ),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide(
+                                color: stockError ? Colors.red : Colors.green,
+                                width: 2,
+                              ),
+                            ),
+                            errorBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide:
+                                  const BorderSide(color: Colors.red, width: 2),
+                            ),
+                            focusedErrorBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide:
+                                  const BorderSide(color: Colors.red, width: 2),
+                            ),
+                          ),
+                          onChanged: (value) {
+                            stockError = false; // remove error when typing
+                            stockErrorMessage = null;
+                            searchStocks(value);
+                          },
+                        );
                       },
                     );
                   },
-
                   optionsViewBuilder: (context, onSelected, options) {
                     List<String> highEmission = [
                       "XOM",
@@ -547,7 +496,7 @@ class _AddStockScreenState extends State<AddStockScreen> {
                   decoration: InputDecoration(
                     hintText: "Enter Shares (ex: 10)",
                     prefixIcon: const Icon(Icons.numbers),
-                    errorText: sharesError ? "Enter number of shares" : null,
+                    errorText: sharesError ? sharesErrorMessage : null,
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: BorderSide(
@@ -605,159 +554,170 @@ class _AddStockScreenState extends State<AddStockScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (_) {
-        return Container(
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-            color: Colors.white,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.1),
-                blurRadius: 10,
-                spreadRadius: 5,
-              )
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  height: 5,
-                  width: 55,
-                  decoration: BoxDecoration(
-                      color: Colors.black26,
-                      borderRadius: BorderRadius.circular(12)),
-                ),
-              ),
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(12),
+        return StatefulBuilder(builder: (context, setModalState) {
+          // for alternative selects highlights
+
+          return Container(
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(24)),
+              color: Colors.white,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 10,
+                  spreadRadius: 5,
+                )
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    height: 5,
+                    width: 55,
                     decoration: BoxDecoration(
-                      color: Colors.red.withOpacity(0.15),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.warning_amber_rounded,
-                        color: Colors.red, size: 32),
+                        color: Colors.black26,
+                        borderRadius: BorderRadius.circular(12)),
                   ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Text(
-                      "$symbol is a High-Emission Stock",
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.red,
-                      ),
-                    ),
-                  )
-                ],
-              ),
-              const SizedBox(height: 18),
-              const Text(
-                "Eco-Friendly Alternatives",
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
                 ),
-              ),
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: alternatives.map((alt) {
-                  return GestureDetector(
-                    onTap: () {
-                      selectedAlternative = alt; // 🔥 store selected alt
-                      setState(() {}); // refresh highlight
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 12),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        // color: Colors.green.withOpacity(0.12),
-                        color: selectedAlternative == alt
-                            ? Colors.green.withOpacity(0.25)
-                            : Colors.green.withOpacity(0.12),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: selectedAlternative == alt
-                              ? Colors.green
-                              : Colors.green.shade300,
+                        color: Colors.red.withOpacity(0.15),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.warning_amber_rounded,
+                          color: Colors.red, size: 32),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Text(
+                        "$symbol is a High-Emission Stock",
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.red,
                         ),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.eco, color: Colors.green, size: 20),
-                          const SizedBox(width: 8),
-                          Text(
-                            alt,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.green,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: 26),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  // onPressed: () {
-                  //   // 1️⃣ If user selected an alternative → replace symbol
-                  //   if (selectedAlternative != null) {
-                  //     stockController.text = selectedAlternative!;
-                  //   }
-
-                  //   // 2️⃣ Clear selection
-                  //   selectedAlternative = null;
-
-                  //   // 3️⃣ Close bottom sheet
-                  //   Navigator.of(context).maybePop();
-                  // },
-
-                  onPressed: () {
-                    final selected = selectedAlternative;
-                    selectedAlternative = null;
-
-                    Navigator.of(context).maybePop().then((_) {
-                      if (selected != null) {
-                        setState(() {
-                          stockController.text = selected;
-                          if (autoCompleteController != null) {
-                            autoCompleteController!.text =
-                                selected; // 👈 UPDATE UI ALSO
-                          }
-                        });
-                      }
-                    });
-                  },
-                  child: const Text(
-                    "OK, Continue",
-                    style: TextStyle(fontSize: 17, color: Colors.white),
+                    )
+                  ],
+                ),
+                const SizedBox(height: 18),
+                const Text(
+                  "Eco-Friendly Alternatives",
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-              ),
-              const SizedBox(height: 20),
-            ],
-          ),
-        );
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: alternatives.map((alt) {
+                    return GestureDetector(
+                      onTap: () {
+                        selectedAlternative = alt; // 🔥 store selected alt
+                        setState(() {}); // refresh highlight
+
+                        setModalState(() {
+                          selectedAlternative =
+                              alt; // 🔥 highlight correctly inisde bottomsheet
+                        });
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 12),
+                        decoration: BoxDecoration(
+                          // color: Colors.green.withOpacity(0.12),
+                          color: selectedAlternative == alt
+                              ? Colors.green.withOpacity(0.25)
+                              : Colors.green.withOpacity(0.12),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: selectedAlternative == alt
+                                ? Colors.green
+                                : Colors.green.shade300,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.eco,
+                                color: Colors.green, size: 20),
+                            const SizedBox(width: 8),
+                            Text(
+                              alt,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.green,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 26),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.green,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    // onPressed: () {
+                    //   // 1️⃣ If user selected an alternative → replace symbol
+                    //   if (selectedAlternative != null) {
+                    //     stockController.text = selectedAlternative!;
+                    //   }
+
+                    //   // 2️⃣ Clear selection
+                    //   selectedAlternative = null;
+
+                    //   // 3️⃣ Close bottom sheet
+                    //   Navigator.of(context).maybePop();
+                    // },
+
+                    onPressed: () {
+                      final selected = selectedAlternative;
+                      selectedAlternative = null;
+
+                      Navigator.of(context).maybePop().then((_) {
+                        if (selected != null) {
+                          setState(() {
+                            stockController.text = selected;
+                            if (autoCompleteController != null) {
+                              autoCompleteController!.text =
+                                  selected; // 👈 UPDATE UI ALSO
+                            }
+                          });
+                        }
+                      });
+                    },
+                    child: const Text(
+                      "OK, Continue",
+                      style: TextStyle(fontSize: 17, color: Colors.white),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+              ],
+            ),
+          );
+        });
       },
     );
   }
