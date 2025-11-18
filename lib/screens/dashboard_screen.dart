@@ -317,13 +317,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
             const SizedBox(height: 30),
 
-            // =========================
-            // BREAKDOWN PER STOCK
-            // =========================
-            const Text(
-              "Breakdown per Stock",
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
+            // BREAKDOWN PER STOCK SHOW ONLY IF PORTFOLIO HAS DATA
+            if (sortedPortfolio.isNotEmpty) ...[
+              const Text(
+                "Breakdown per Stock",
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 10),
+            ],
             const SizedBox(height: 10),
 
             ListView.builder(
